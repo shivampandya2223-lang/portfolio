@@ -1,0 +1,301 @@
+@import "tailwindcss";
+
+:root {
+  --font-display: "Syne", sans-serif;
+  --font-body: "Instrument Serif", serif;
+  --projects-glass: rgba(18, 14, 14, 0.42);
+  --projects-stroke: rgba(255, 255, 255, 0.14);
+}
+
+body {
+  background: #100e0e;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+}
+
+/* Lenis */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+/* --- Projects showcase --- */
+.projects-vignette {
+  background:
+    radial-gradient(
+      ellipse 70% 60% at 50% 42%,
+      transparent 25%,
+      rgba(8, 6, 6, 0.4) 100%
+    ),
+    linear-gradient(
+      to bottom,
+      rgba(16, 14, 14, 0.3) 0%,
+      transparent 16%,
+      transparent 82%,
+      rgba(16, 14, 14, 0.4) 100%
+    );
+}
+
+.projects-grain {
+  opacity: 0.04;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.projects-back {
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.7);
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  padding: 0.55rem 0.9rem;
+  cursor: pointer;
+  transition:
+    color 0.35s ease,
+    border-color 0.35s ease,
+    background 0.35s ease;
+}
+
+.projects-back:hover {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* CSS3D world gallery cards */
+.world-cards-layer {
+  z-index: 4 !important;
+}
+
+.world-card {
+  /* Width is fixed: the world size comes from the CSS3D object scale, so the
+     orbit math stays predictable at every breakpoint. */
+  width: 350px;
+  --card-accent: #ff8b4d;
+  --card-active: 0;
+  color: #fff;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  will-change: transform, opacity;
+  transition: filter 0.5s ease;
+  filter: saturate(calc(0.82 + var(--card-active) * 0.3))
+    brightness(calc(0.84 + var(--card-active) * 0.24));
+}
+
+.world-card__glass {
+  position: relative;
+  border-radius: 22px;
+  overflow: hidden;
+  /* Opaque enough to stay readable with the sculpture glowing behind it. */
+  background:
+    linear-gradient(
+      155deg,
+      rgba(46, 40, 40, 0.82) 0%,
+      rgba(24, 20, 20, 0.86) 38%,
+      rgba(10, 7, 7, 0.92) 100%
+    );
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(24px) saturate(1.35);
+  -webkit-backdrop-filter: blur(24px) saturate(1.35);
+  box-shadow:
+    0 28px 80px rgba(0, 0, 0, 0.55),
+    0 0 40px rgba(255, 140, 90, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.world-card.is-active .world-card__glass {
+  border-color: rgba(255, 255, 255, 0.38);
+  box-shadow:
+    0 32px 100px rgba(0, 0, 0, 0.6),
+    0 0 64px -12px color-mix(in srgb, var(--card-accent) 45%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+/* Accent hairline along the top edge of the featured panel. */
+.world-card.is-active .world-card__glass::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--card-accent) 70%, transparent),
+    transparent
+  );
+  z-index: 4;
+}
+
+.world-card__sheen {
+  pointer-events: none;
+  position: absolute;
+  inset: -50% -30%;
+  background: linear-gradient(
+    115deg,
+    transparent 32%,
+    rgba(255, 255, 255, 0.14) 48%,
+    transparent 64%
+  );
+  animation: liquid-sheen 8s ease-in-out infinite;
+  z-index: 3;
+}
+
+@keyframes liquid-sheen {
+  0%,
+  100% {
+    transform: translateX(-20%) rotate(8deg);
+  }
+  50% {
+    transform: translateX(24%) rotate(8deg);
+  }
+}
+
+.world-card__media {
+  position: relative;
+  height: 210px;
+  overflow: hidden;
+}
+
+.world-card__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transform: scale(1.04);
+}
+
+.world-card__media-fade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(8, 5, 5, 0.85) 0%,
+    transparent 55%,
+    rgba(8, 5, 5, 0.15) 100%
+  );
+}
+
+.world-card__meta {
+  position: absolute;
+  left: 18px;
+  bottom: 14px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.72);
+  z-index: 1;
+}
+
+.world-card__body {
+  padding: 20px 22px 24px;
+}
+
+.world-card__title {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.world-card__desc {
+  margin: 0 0 14px;
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.68);
+}
+
+.world-card__stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+}
+
+.world-card__tech {
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  padding: 5px 9px;
+}
+
+.world-card__actions {
+  display: flex;
+  gap: 10px;
+}
+
+/* The orbit layer is click-through; only the featured card takes input. */
+.world-card.is-active .world-card__actions {
+  pointer-events: auto;
+}
+
+.project-card__btn {
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 0.65rem 1rem;
+  text-decoration: none;
+  transition:
+    background 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease;
+}
+
+.project-card__btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.45);
+  color: #fff;
+}
+
+.project-card__btn--primary {
+  background: rgba(255, 255, 255, 0.92);
+  color: #140f0f;
+  border-color: transparent;
+}
+
+.project-card__btn--primary:hover {
+  background: #fff;
+  color: #140f0f;
+}
+
+@media (max-width: 767px) {
+  .world-card__media {
+    height: 160px;
+  }
+
+  .world-card__title {
+    font-size: 22px;
+  }
+
+  .world-card__desc {
+    font-size: 13px;
+  }
+}
