@@ -25,10 +25,22 @@ const HomePage = () => {
     <>
       <IntroModel />
       {introAnimation && (
-        <div className="absolute z-2 text-9xl flex items-center justify-center text-center h-screen w-screen gap-30 2xl:gap-36 2xl:pb-60 lg:pb-50">
-          <Dot onClick={handleSecondDot} label="Contact" />
-          <Dot onClick={handleDotClick} label="Projects" />
-          <Dot onClick={handlethirdDot} label="About" />
+        // IntroModel moves each #gate-dot-N onto its doorway center every frame.
+        <div className="fixed inset-0 z-2 pointer-events-none">
+          {[
+            { onClick: handleSecondDot, label: "Contact" },
+            { onClick: handleDotClick, label: "Projects" },
+            { onClick: handlethirdDot, label: "About" },
+          ].map((dot, i) => (
+            <div
+              key={dot.label}
+              id={`gate-dot-${i}`}
+              className="absolute top-0 left-0 pointer-events-auto"
+              style={{ transform: "translate(-200px, -200px)" }}
+            >
+              <Dot onClick={dot.onClick} label={dot.label} />
+            </div>
+          ))}
         </div>
       )}
     </>

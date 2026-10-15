@@ -1,0 +1,123 @@
+/* Skill balloons tied to the "fullstack developer" model (/info). */
+.sb-root {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  overflow: hidden;
+  --sb-size: 52px;
+}
+
+.sb-strings {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sb-strings path {
+  fill: none;
+  stroke: rgba(255, 196, 120, 0.42);
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+
+.sb-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.sb-balloon {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--sb-size);
+  height: var(--sb-size);
+  opacity: 0;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  will-change: transform;
+}
+.sb-balloon.is-grabbed {
+  cursor: grabbing;
+}
+
+/* Rubber balloon: slightly taller than wide, glossy highlight, knot below. */
+.sb-body {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50% 50% 47% 47% / 54% 54% 46% 46%;
+  background:
+    radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 30%),
+    radial-gradient(circle at 50% 45%, var(--c), color-mix(in oklab, var(--c) 62%, black) 100%);
+  box-shadow:
+    inset -4px -6px 10px rgba(0, 0, 0, 0.28),
+    0 6px 18px rgba(0, 0, 0, 0.35);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sb-body::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 8px;
+  height: 7px;
+  transform: translateX(-50%);
+  background: color-mix(in oklab, var(--c) 70%, black);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.sb-body svg {
+  width: 48%;
+  height: 48%;
+  fill: var(--ink);
+}
+
+.sb-label {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 10px);
+  transform: translate(-50%, 4px);
+  white-space: nowrap;
+  font-family: var(--font-display, sans-serif);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #fff;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(13, 7, 5, 0.85);
+  border: 1px solid rgba(255, 196, 120, 0.3);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.2s ease,
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sb-balloon:hover .sb-body,
+.sb-balloon.is-grabbed .sb-body {
+  transform: scale(1.12);
+}
+.sb-balloon:hover .sb-label,
+.sb-balloon.is-grabbed .sb-label {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.sb-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sb-body,
+  .sb-label {
+    transition: none;
+  }
+}

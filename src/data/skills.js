@@ -1,0 +1,62 @@
+/**
+ * Tech stack from github.com/shivampandya2223-lang (profile README badges),
+ * in the order listed there. Logos are Simple Icons (CC0), tree-shaken to
+ * just these imports.
+ */
+import {
+  siTypescript, siCss3, siHtml5, siJavascript, siNodedotjs, siNodemon,
+  siNestjs, siNextdotjs, siNpm, siSocketdotio, siPnpm, siReactquery, siReact,
+  siReactrouter, siReacthookform, siRedux, siThreedotjs, siWebgl, siVite,
+  siJsonwebtokens, siRadixui, siExpress, siEjs, siChartdotjs, siApachekafka,
+  siApache, siNginx, siPostgresql, siMongodb, siRedis, siMysql, siPrisma,
+  siFramer, siCanva, siBlender, siGit, siGithub, siDocker, siEslint,
+  siKubernetes, siPostman, siSwagger,
+} from "simple-icons";
+
+const skill = (icon, name = icon.title) => ({ name, path: icon.path, hex: `#${icon.hex}` });
+
+export const SKILLS = [
+  skill(siTypescript),
+  skill(siCss3),
+  skill(siHtml5),
+  skill(siJavascript),
+  skill(siNodedotjs),
+  skill(siNodemon),
+  skill(siNestjs),
+  skill(siNextdotjs),
+  skill(siNpm),
+  skill(siSocketdotio),
+  skill(siPnpm),
+  skill(siReactquery),
+  skill(siReact),
+  skill(siReactrouter),
+  skill(siReacthookform),
+  skill(siRedux),
+  skill(siThreedotjs),
+  skill(siWebgl),
+  skill(siVite),
+  skill(siJsonwebtokens, "JWT"),
+  skill(siRadixui),
+  skill(siExpress, "Express.js"),
+  skill(siEjs),
+  skill(siChartdotjs),
+  skill(siReact, "Context API"),
+  skill(siApachekafka),
+  skill(siApache),
+  skill(siNginx),
+  skill(siPostgresql),
+  skill(siMongodb),
+  skill(siRedis),
+  skill(siMysql),
+  skill(siPrisma),
+  skill(siFramer),
+  skill(siCanva),
+  skill(siBlender),
+  skill(siGit),
+  skill(siGithub),
+  skill(siDocker),
+  skill(siEslint),
+  skill(siKubernetes),
+  skill(siPostman),
+  skill(siSwagger),
+];

@@ -3,8 +3,14 @@ import useIntroAnimation from "../utils/store.js";
 import { useNavigate } from "react-router-dom";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { SKILLS } from "../data/skills.js";
+import { createSkillBalloons } from "./info/skillBalloons.js";
+import "./info/skillBalloons.css";
 
 const color = (hex) => new THREE.Color(hex);
+
+// How many letter tops hold balloon strings (each holds a small bunch).
+const ANCHOR_COUNT = 11;
 
 // Look (shell material, lights, background) + hover motion.
 // motion() writes a WORLD-space offset (x right, y up, z toward camera) into `out`
@@ -53,6 +59,7 @@ const Infomation = () => {
   const cameraRef = useRef(null);
   const rendererRef = useRef(null);
   const modelRef = useRef(null);
+  const balloonsRef = useRef(null);
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
@@ -143,6 +150,43 @@ const Infomation = () => {
     const motionContext = { rel: new THREE.Vector3() };
     const fragments = [];
     const clock = new THREE.Clock();
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Balloon strings hang from the tops of the highest fragments, spread
+    // evenly across the word; projected to screen px every frame.
+    let anchorFragments = [];
+    const anchors = [];
+    const anchorBox = new THREE.Box3();
+    const anchorPoint = new THREE.Vector3();
+    const balloons = createSkillBalloons(balloonsRef.current, SKILLS, {
+      reduced: reducedMotion,
+    });
+
+    const pickAnchors = (model) => {
+      const box = new THREE.Box3().setFromObject(model);
+      const topBand = box.max.y - (box.max.y - box.min.y) * 0.3;
+      const tops = fragments
+        .map((f) => ({ f, b: new THREE.Box3().setFromObject(f) }))
+        .filter(({ b }) => b.max.y >= topBand)
+        .sort((a, b) => a.b.getCenter(anchorPoint).x - b.b.getCenter(anchorPoint).x);
+      const count = Math.min(ANCHOR_COUNT, tops.length);
+      anchorFragments = Array.from(
+        { length: count },
+        (_, i) => tops[Math.round(((i + 0.5) / count) * (tops.length - 1))].f,
+      );
+      anchors.length = 0;
+      anchorFragments.forEach(() => anchors.push({ x: 0, y: 0 }));
+    };
+
+    const updateAnchors = () => {
+      anchorFragments.forEach((f, i) => {
+        anchorBox.setFromObject(f);
+        anchorBox.getCenter(anchorPoint);
+        anchorPoint.y = anchorBox.max.y;
+        anchorPoint.project(camera);
+        anchors[i].x = (anchorPoint.x * 0.5 + 0.5) * window.innerWidth;
+        anchors[i].y = (-anchorPoint.y * 0.5 + 0.5) * window.innerHeight;
+      });
+    };
     let pointerInside = false;
     let hoverStrength = 0;
     let hoverRadius = 1;
@@ -227,6 +271,7 @@ const Infomation = () => {
         fragments.forEach((fragment) => {
           fragment.userData.hoverCenter.applyMatrix4(fragment.matrixWorld);
         });
+        pickAnchors(model);
 
         setIsLoaded(true);
       },
@@ -337,6 +382,11 @@ const Infomation = () => {
       });
 
       renderer.render(scene, camera);
+
+      if (anchorFragments.length) {
+        updateAnchors();
+        balloons.update(delta, anchors);
+      }
     };
 
     animate();
@@ -361,7 +411,9 @@ const Infomation = () => {
             .copy(fragment.geometry.boundingBox.getCenter(new THREE.Vector3()))
             .applyMatrix4(fragment.matrixWorld);
         });
+        pickAnchors(modelRef.current);
       }
+      balloons.resize();
     };
 
     window.addEventListener("resize", handleResize);
@@ -371,6 +423,7 @@ const Infomation = () => {
       window.removeEventListener("resize", handleResize);
       renderer.domElement.removeEventListener("pointermove", handlePointerMove);
       renderer.domElement.removeEventListener("pointerleave", clearHoverPoint);
+      balloons.dispose();
       renderer.dispose();
       if (mount.contains(renderer.domElement)) {
         mount.removeChild(renderer.domElement);
@@ -408,6 +461,14 @@ const Infomation = () => {
           <span>Back</span>
         </button>
       </div>
+
+      {/* Skill balloons tied to the model (decorative; list below for screen readers) */}
+      <div ref={balloonsRef} className="sb-root" />
+      <ul className="sb-sr" aria-label="Tools I work with">
+        {SKILLS.map((s) => (
+          <li key={s.name}>{s.name}</li>
+        ))}
+      </ul>
 
       {/* 3D Canvas */}
       <div

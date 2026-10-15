@@ -1,0 +1,136 @@
+/* Cartoon night landscape behind /contact. */
+.cl-root {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.cl-sky {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 38% 34% at 78% 16%, rgba(196, 222, 255, 0.22), rgba(196, 222, 255, 0) 70%),
+    linear-gradient(to bottom, #050c18 0%, #0a1b33 42%, #12345a 72%, #1d4a73 100%);
+}
+
+.cl-stars {
+  position: absolute;
+  inset: 0;
+}
+.cl-star {
+  position: absolute;
+  border-radius: 50%;
+  background: #f4f8ff;
+  opacity: 0.35;
+  animation: cl-twinkle 4s ease-in-out infinite;
+}
+.cl-star--sparkle {
+  border-radius: 0;
+  background: none;
+  width: 9px !important;
+  height: 9px !important;
+}
+.cl-star--sparkle::before,
+.cl-star--sparkle::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 100%;
+  height: 1.5px;
+  background: #f4f8ff;
+  border-radius: 1px;
+  transform: translate(-50%, -50%);
+}
+.cl-star--sparkle::after {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+@keyframes cl-twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+.cl-moon {
+  position: absolute;
+  right: 12%;
+  top: 9%;
+  width: clamp(84px, 10vw, 160px);
+  aspect-ratio: 1;
+}
+.cl-moon svg {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.cl-moon-halo {
+  position: absolute;
+  inset: -70%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(220, 235, 255, 0.35) 0%, rgba(220, 235, 255, 0.12) 35%, rgba(220, 235, 255, 0) 70%);
+  opacity: 0.65;
+}
+
+/* Parallax wrappers overscan the viewport so pointer shifts never show edges. */
+.cl-pl {
+  position: absolute;
+  inset: -36px -70px -48px -70px;
+  will-change: transform;
+}
+.cl-art {
+  width: 100%;
+  height: 100%;
+  display: block;
+  will-change: transform;
+}
+
+.cl-shoot {
+  position: absolute;
+  width: 120px;
+  height: 2px;
+  opacity: 0;
+  border-radius: 2px;
+  transform-origin: right center;
+  background: linear-gradient(to right, rgba(255, 255, 255, 0), #fff);
+  rotate: 25deg;
+  filter: drop-shadow(0 0 4px rgba(200, 225, 255, 0.9));
+}
+
+.cl-fireflies {
+  position: absolute;
+  inset: 0;
+}
+.cl-firefly {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #f6ffb8;
+  box-shadow:
+    0 0 6px 2px rgba(240, 255, 150, 0.8),
+    0 0 18px 6px rgba(240, 255, 150, 0.25);
+  opacity: 0.6;
+}
+
+@media (max-width: 767px) {
+  .cl-firefly:nth-child(n + 9) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cl-star {
+    animation: none;
+    opacity: 0.6;
+  }
+  .cl-shoot {
+    display: none;
+  }
+}
