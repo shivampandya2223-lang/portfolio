@@ -7,6 +7,12 @@
   --projects-stroke: rgba(255, 255, 255, 0.14);
 }
 
+/* Native cursor hidden while CustomCursor is active (mouse/trackpad only). */
+.has-custom-cursor,
+.has-custom-cursor * {
+  cursor: none !important;
+}
+
 body {
   background: #100e0e;
   margin: 0;

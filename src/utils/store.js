@@ -1,6 +1,10 @@
 import { create } from "zustand";
 
 const useIntroAnimation = create((set) => ({
+  //============ loader ============
+  loaderDone: false,
+  setLoaderDone: (value) => set({ loaderDone: value }),
+
   //============  ..animation
   introAnimation: false,
   setIntroAnimation: (value) => set({ introAnimation: value }),

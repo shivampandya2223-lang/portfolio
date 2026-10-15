@@ -26,9 +26,9 @@ const HomePage = () => {
       <IntroModel />
       {introAnimation && (
         <div className="absolute z-2 text-9xl flex items-center justify-center text-center h-screen w-screen gap-30 2xl:gap-36 2xl:pb-60 lg:pb-50">
-          <Dot onClick={handleSecondDot} />
-          <Dot onClick={handleDotClick} />
-          <Dot onClick={handlethirdDot} />
+          <Dot onClick={handleSecondDot} label="Contact" />
+          <Dot onClick={handleDotClick} label="Projects" />
+          <Dot onClick={handlethirdDot} label="About" />
         </div>
       )}
     </>

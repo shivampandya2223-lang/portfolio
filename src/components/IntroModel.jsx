@@ -22,6 +22,7 @@ const IntroModel = () => {
   const { introPlayed, setIntroPlayed, enterGateTwo, enterGateThree } =
     useIntroAnimation();
   const setIntroAnimation = useIntroAnimation.getState().setIntroAnimation;
+  const loaderDone = useIntroAnimation((state) => state.loaderDone);
   console.log("intorPlay", introPlayed);
   useEffect(() => {
     if (!mountRef.current) return;
@@ -332,6 +333,34 @@ const IntroModel = () => {
     gateGroup.add(base2);
     gateGroup.position.set(0, 0, 20);
     scene.add(gateGroup);
+    // 5b. ============================================ MOUSE PARALLAX ===================================
+    // While the gates sit idle, the camera orbits a few degrees around a pivot at the gate's
+    // depth. The gates (and the HTML dots over them) stay put on screen while the water,
+    // glow and stars slide behind them for depth. The orbit is applied only for the render
+    // and undone right after, so the GSAP gate timelines keep full control of the camera.
+    const PARALLAX_PIVOT = new THREE.Vector3(0, 4, 20);
+    const PARALLAX_YAW = 0.11; // ~6 degrees at the screen edge
+    const PARALLAX_PITCH = 0.045; // ~2.5 degrees
+    const parallaxPointer = new THREE.Vector2();
+    const parallaxSmoothed = new THREE.Vector2();
+    const parallaxQuat = new THREE.Quaternion();
+    const parallaxPitchQuat = new THREE.Quaternion();
+    const parallaxSavedPosition = new THREE.Vector3();
+    const parallaxSavedQuat = new THREE.Quaternion();
+    const AXIS_X = new THREE.Vector3(1, 0, 0);
+    const AXIS_Y = new THREE.Vector3(0, 1, 0);
+    let parallaxStrength = 0;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const handleParallaxMove = (event) => {
+      parallaxPointer.set(
+        (event.clientX / window.innerWidth) * 2 - 1,
+        (event.clientY / window.innerHeight) * 2 - 1
+      );
+    };
+    const resetParallax = () => parallaxPointer.set(0, 0);
+    window.addEventListener("pointermove", handleParallaxMove);
+    document.addEventListener("mouseleave", resetParallax);
+
     // 5.=============================================== ANIMATION LOOP====================================
     let rafId;
     const animate = () => {
@@ -396,7 +425,35 @@ const IntroModel = () => {
         }
       }
       controls.update();
+
+      // Fade the parallax in only once the intro is done and no gate is being entered.
+      const { introPlayed: played, introAnimation: idle, dotClick: entering } =
+        useIntroAnimation.getState();
+      const parallaxOn = !reduceMotion && played && idle && !entering;
+      parallaxStrength +=
+        ((parallaxOn ? 1 : 0) - parallaxStrength) * (1 - Math.exp(-2 * delta));
+      parallaxSmoothed.lerp(parallaxPointer, 1 - Math.exp(-3 * delta));
+
+      parallaxSavedPosition.copy(camera.position);
+      parallaxSavedQuat.copy(camera.quaternion);
+      parallaxQuat.setFromAxisAngle(
+        AXIS_Y,
+        parallaxSmoothed.x * PARALLAX_YAW * parallaxStrength
+      );
+      parallaxPitchQuat.setFromAxisAngle(
+        AXIS_X,
+        parallaxSmoothed.y * PARALLAX_PITCH * parallaxStrength
+      );
+      parallaxQuat.multiply(parallaxPitchQuat);
+      camera.position
+        .sub(PARALLAX_PIVOT)
+        .applyQuaternion(parallaxQuat)
+        .add(PARALLAX_PIVOT);
+      camera.quaternion.premultiply(parallaxQuat);
+
       composer.render();
+      camera.position.copy(parallaxSavedPosition);
+      camera.quaternion.copy(parallaxSavedQuat);
     };
     animate();
 
@@ -417,6 +474,8 @@ const IntroModel = () => {
 
     return () => {
       window.removeEventListener("resize", handleResize);
+      window.removeEventListener("pointermove", handleParallaxMove);
+      document.removeEventListener("mouseleave", resetParallax);
       cancelAnimationFrame(rafId);
       if (hdrEnv) hdrEnv.dispose();
       if (starsPoints) {
@@ -446,6 +505,8 @@ const IntroModel = () => {
   useEffect(() => {
     console.log("intro in this", introPlayed);
     if (introPlayed) return;
+    // Hold the intro until the loader starts revealing the scene.
+    if (!loaderDone) return;
     if (!cameraRef.current || !emissivePlaneRef.current) return;
     const introTl = gsap.timeline({
       defaults: { ease: "power3.inOut" },
@@ -486,7 +547,7 @@ const IntroModel = () => {
       },
       "=>"
     );
-  }, [introPlayed, setIntroAnimation, setIntroPlayed]);
+  }, [introPlayed, loaderDone, setIntroAnimation, setIntroPlayed]);
   //=================================================.....center  gate animation...====================================
   useEffect(() => {
     if (!introPlayed || enterGate) return;

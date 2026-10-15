@@ -3,7 +3,7 @@ import useIntroAnimation from "../utils/store";
 import { useEffect } from "react";
 import gsap from "gsap";
 
-const Dot = ({ onClick }) => {
+const Dot = ({ onClick, label }) => {
   const introAnimation = useIntroAnimation((state) => state.introAnimation);
   const dotClick = useIntroAnimation((state) => state.dotClick);
 
@@ -28,6 +28,7 @@ const Dot = ({ onClick }) => {
         fill="none"
         className="relative w-10 h-10"
         onClick={onClick}
+        data-cursor={label}
       >
         <circle cx="12" cy="12" r="6" fill="white" />
       </svg>
