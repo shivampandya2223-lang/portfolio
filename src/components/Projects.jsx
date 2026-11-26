@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import gsap from "gsap";
 import { Flip } from "gsap/Flip";
 import Lenis from "lenis";
@@ -58,9 +58,10 @@ const Projects = () => {
 
   const [active, setActive] = useState(-1);
   const [hovering, setHovering] = useState(false);
-  const [openIdx, setOpenIdx] = useState(-1);
-
+  const location = useLocation();
   const navigate = useNavigate();
+  const projectId = new URLSearchParams(location.search).get("project");
+  const openIdx = PROJECTS.findIndex((project) => project.id === projectId);
   const {
     setReverseGate,
     triggerGateEnter,
@@ -95,6 +96,7 @@ const Projects = () => {
       touchMultiplier: 1.15,
     });
     lenisRef.current = lenis;
+    if (openRef.current >= 0) lenis.stop();
     return () => {
       lenis.destroy();
       lenisRef.current = null;
@@ -164,6 +166,7 @@ const Projects = () => {
     const field = createAsciiField(canvasRef.current, { reduced });
     fieldRef.current = field;
     if (reduced) field.setTarget(PROJECTS[0]);
+    if (openRef.current >= 0) field.setBurst(true);
     return () => {
       field.dispose();
       fieldRef.current = null;
@@ -175,7 +178,8 @@ const Projects = () => {
   useEffect(() => {
     const field = fieldRef.current;
     if (!field) return;
-    if (active >= 0 && (hovering || openIdx >= 0)) field.setTarget(PROJECTS[active]);
+    if (openIdx >= 0) field.setTarget(PROJECTS[openIdx]);
+    else if (active >= 0 && hovering) field.setTarget(PROJECTS[active]);
     else if (!isReduced()) field.setTarget(null);
   }, [active, hovering, openIdx]);
 
@@ -255,24 +259,32 @@ const Projects = () => {
     if (src) src.dataset.flipId = "pidx-media";
     flipStateRef.current = src ? Flip.getState(src) : null;
     setActive(i);
-    openRef.current = i;
-    setOpenIdx(i);
+    const search = new URLSearchParams(location.search);
+    search.set("project", PROJECTS[i].id);
+    navigate(
+      { search: search.toString(), hash: location.hash },
+      { state: { ...location.state, fromProjectList: true } },
+    );
   };
 
-  // Detail enter: Flip from the preview (or thumbnail); fade on reduced motion.
+  // Keep the dialog's animations and scroll lock scoped to the open project.
   useLayoutEffect(() => {
-    if (openIdx < 0 || !ctxRef.current) return;
+    openRef.current = openIdx;
+    if (openIdx < 0) {
+      returnFocusRef.current?.focus({ preventScroll: true });
+      returnFocusRef.current = null;
+      return;
+    }
+
     lenisRef.current?.stop();
     fieldRef.current?.setBurst(true);
+    returnFocusRef.current = rowRefs.current[openIdx];
     const dialog = dialogRef.current;
-    ctxRef.current.add(() => {
+    const motion = gsap.context(() => {
       gsap.set(previewRef.current, { autoAlpha: 0 });
       const state = flipStateRef.current;
       flipStateRef.current = null;
-      if (!state) {
-        gsap.from(dialog, { autoAlpha: 0, duration: 0.35 });
-        return;
-      }
+      if (!state || isReduced()) return;
       // width/height (not scale) so object-fit keeps the image undistorted.
       Flip.from(state, { targets: mediaRef.current, duration: 0.9, ease: "expo.inOut" });
       gsap.from(dialog.querySelectorAll("[data-reveal]"), {
@@ -284,45 +296,27 @@ const Projects = () => {
         delay: 0.45,
       });
       gsap.from(dialog, { backgroundColor: "rgba(16,14,14,0)", duration: 0.7, delay: 0.35 });
-    });
-    dialog.querySelector(".pidx-close")?.focus({ preventScroll: true });
+    }, dialog);
+    dialog.querySelector(".pidx-close").focus({ preventScroll: true });
+
+    return () => {
+      motion.revert();
+      fieldRef.current?.setBurst(false);
+      lenisRef.current?.start();
+    };
   }, [openIdx]);
 
   const close = () => {
-    const i = openRef.current;
-    if (i < 0 || !ctxRef.current) return;
-    const finish = () => {
-      openRef.current = -1;
-      setOpenIdx(-1);
-      fieldRef.current?.setBurst(false);
-      gsap.set(previewRef.current, { autoAlpha: 1 });
-      lenisRef.current?.start();
-      returnFocusRef.current = rowRefs.current[i];
-    };
-    const dialog = dialogRef.current;
-    const src = flipSource(i);
-    ctxRef.current.add(() => {
-      if (!src) {
-        gsap.to(dialog, { autoAlpha: 0, duration: 0.3, onComplete: finish });
-        return;
-      }
-      gsap.to(dialog.querySelectorAll("[data-reveal]"), {
-        autoAlpha: 0,
-        y: 12,
-        duration: 0.25,
-        ease: "power2.in",
-      });
-      gsap.to(dialog, { backgroundColor: "rgba(16,14,14,0)", duration: 0.6 });
-      Flip.fit(mediaRef.current, src, { duration: 0.7, ease: "expo.inOut", onComplete: finish });
-    });
+    if (openRef.current < 0) return;
+    openRef.current = -1;
+    if (location.state?.fromProjectList) {
+      navigate(-1);
+      return;
+    }
+    const search = new URLSearchParams(location.search);
+    search.delete("project");
+    navigate({ search: search.toString(), hash: location.hash }, { replace: true });
   };
-
-  // Return focus to the row once the list is no longer inert.
-  useEffect(() => {
-    if (openIdx >= 0 || !returnFocusRef.current) return;
-    returnFocusRef.current.focus({ preventScroll: true });
-    returnFocusRef.current = null;
-  }, [openIdx]);
 
   // Esc closes; Tab is trapped inside the dialog.
   const onDialogKey = (e) => {
@@ -332,7 +326,9 @@ const Projects = () => {
       return;
     }
     if (e.key !== "Tab") return;
-    const f = [...dialogRef.current.querySelectorAll(FOCUSABLE)];
+    const f = [...dialogRef.current.querySelectorAll(FOCUSABLE)].filter(
+      (element) => getComputedStyle(element).visibility === "visible",
+    );
     const first = f[0];
     const last = f[f.length - 1];
     if (e.shiftKey && document.activeElement === first) {
@@ -353,7 +349,10 @@ const Projects = () => {
       <div className="projects-grain pointer-events-none fixed inset-0 z-[3]" />
       <div className="pidx-header-fade" aria-hidden />
 
-      <header className="fixed top-0 left-0 right-0 z-30 flex items-start justify-between p-5 md:p-8 pointer-events-none">
+      <header
+        className="fixed top-0 left-0 right-0 z-30 flex items-start justify-between p-5 md:p-8 pointer-events-none"
+        inert={openIdx >= 0 || undefined}
+      >
         <div>
           <p className="font-[family-name:var(--font-display)] text-[11px] md:text-xs tracking-[0.35em] uppercase text-white/55">
             Projects
@@ -403,18 +402,21 @@ const Projects = () => {
                   <span className="pidx-title">{proj.title}</span>
                 </span>
                 <span className="pidx-meta">
-                  {proj.role} · {proj.year}
-                  <br />
-                  {proj.stack.join(" / ")}
+                  {proj.liveUrl ? "Live Project" : proj.year}
+                  {proj.stack && (
+                    <>
+                      <br />
+                      {proj.stack.join(" / ")}
+                    </>
+                  )}
                 </span>
-                <img
+                <span
                   ref={(el) => (thumbRefs.current[i] = el)}
-                  className="pidx-thumb"
-                  src={proj.preview}
-                  alt=""
-                  style={{ background: proj.energy.color }}
-                  onError={hideBroken}
-                />
+                  className="pidx-thumb pidx-layer"
+                  aria-hidden
+                >
+                  {proj.preview && <img src={proj.preview} alt="" onError={hideBroken} />}
+                </span>
               </button>
             </li>
           ))}
@@ -430,7 +432,7 @@ const Projects = () => {
               className="pidx-layer"
               style={{ "--c": proj.energy.color }}
             >
-              <img src={proj.preview} alt="" onError={hideBroken} />
+              {proj.preview && <img src={proj.preview} alt="" onError={hideBroken} />}
             </div>
           ))}
         </div>
@@ -452,10 +454,12 @@ const Projects = () => {
             className="pidx-detail__media pidx-layer"
             style={{ "--c": p.energy.color }}
           >
-            <img src={p.preview} alt="" onError={hideBroken} />
+            {p.preview && (
+              <img src={p.preview} alt={p.previewAlt ?? ""} onError={hideBroken} />
+            )}
           </div>
           <button type="button" className="projects-back pidx-close" onClick={close}>
-            Close
+            ← All Projects
           </button>
           <div className="pidx-detail__body">
             <p data-reveal className="pidx-index" style={{ color: p.energy.color }}>
@@ -474,33 +478,41 @@ const Projects = () => {
             >
               {p.description}
             </p>
-            <ul data-reveal className="mt-6 flex flex-wrap gap-2" aria-label="Stack">
-              {p.stack.map((s) => (
-                <li key={s} className="pidx-chip">
-                  {s}
-                </li>
-              ))}
-            </ul>
-            <p data-reveal className="mt-5 pidx-meta pidx-detail__meta">
-              {p.year} · {p.role}
-            </p>
+            {p.stack && (
+              <ul data-reveal className="mt-6 flex flex-wrap gap-2" aria-label="Stack">
+                {p.stack.map((s) => (
+                  <li key={s} className="pidx-chip">
+                    {s}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {p.year && (
+              <p data-reveal className="mt-5 pidx-meta pidx-detail__meta">
+                {p.year}
+              </p>
+            )}
             <div data-reveal className="mt-8 flex flex-wrap gap-3">
-              <a
-                href={p.liveUrl}
-                className="project-card__btn project-card__btn--primary"
-                target="_blank"
-                rel="noreferrer"
-              >
-                Live Demo
-              </a>
-              <a
-                href={p.githubUrl}
-                className="project-card__btn"
-                target="_blank"
-                rel="noreferrer"
-              >
-                GitHub
-              </a>
+              {p.liveUrl && (
+                <a
+                  href={p.liveUrl}
+                  className="project-card__btn project-card__btn--primary"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Visit Live Site
+                </a>
+              )}
+              {p.githubUrl && (
+                <a
+                  href={p.githubUrl}
+                  className="project-card__btn"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  View on GitHub
+                </a>
+              )}
             </div>
           </div>
         </div>

@@ -25,7 +25,7 @@ const HomePage = () => {
     <>
       <IntroModel />
       {introAnimation && (
-        // IntroModel moves each #gate-dot-N onto its doorway center every frame.
+        // IntroModel positions each #gate-dot-N below its doorway's lotus.
         <div className="fixed inset-0 z-2 pointer-events-none">
           {[
             { onClick: handleSecondDot, label: "Contact" },

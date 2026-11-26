@@ -30,7 +30,7 @@ const Dot = ({ onClick, label }) => {
         onClick={onClick}
         data-cursor={label}
       >
-        <circle cx="12" cy="12" r="6" fill="white" />
+        <circle cx="12" cy="12" r="3" fill="white" />
       </svg>
       <svg
         width="40"
@@ -39,7 +39,7 @@ const Dot = ({ onClick, label }) => {
         fill="none"
         className="dott absolute pointer-events-none"
       >
-        <circle cx="12" cy="12" r="6" fill="white" />
+        <circle cx="12" cy="12" r="3" fill="white" />
       </svg>
     </div>
   );

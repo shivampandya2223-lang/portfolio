@@ -216,6 +216,7 @@ export function createAsciiField(canvas, { reduced = false } = {}) {
     if (project === target) return;
     target = project;
     if (!project) return retarget(null);
+    if (!project.preview) return retarget(project);
     load(project.preview).then(() => {
       if (!disposed && target === project) retarget(project);
     });

@@ -4,17 +4,12 @@
  */
 export const PROJECTS = [
   {
-    id: "aurora-desk",
-    title: "Aurora Desk",
-    description:
-      "A spatial productivity OS that turns daily workflows into calm, light-driven rituals.",
-    stack: ["React", "Three.js", "WebGPU", "GSAP"],
-    year: "2025",
-    role: "Lead Creative Engineer",
-    liveUrl: "#",
-    githubUrl: "#",
-    preview:
-      "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1200&q=80",
+    id: "ionu-poker",
+    title: "IONU Poker",
+    description: "A real-time multiplayer poker platform.",
+    liveUrl: "https://ionupoker.com/",
+    preview: "/images/projects/ionu-poker.png",
+    previewAlt: "A 3D poker table with player avatars, cards, and betting controls.",
     energy: {
       color: "#ff8b4d",
       bloom: 1.15,
@@ -25,17 +20,12 @@ export const PROJECTS = [
     },
   },
   {
-    id: "liquid-archive",
-    title: "Liquid Archive",
-    description:
-      "Immersive archive explorer where memory fragments drift through a reflective data ocean.",
-    stack: ["Next.js", "R3F", "Lenis", "GLSL"],
-    year: "2024",
-    role: "Creative Technologist",
-    liveUrl: "#",
-    githubUrl: "#",
-    preview:
-      "https://images.unsplash.com/photo-1634017839464-5c339bbe3c47?auto=format&fit=crop&w=1200&q=80",
+    id: "q99-car-customization",
+    title: "3D Car Customization",
+    description: "An interactive 3D car configurator from Q99 Studio.",
+    liveUrl: "https://www.q99studio.com/3d-car-customization/",
+    preview: "/images/projects/q99-car-customization.png",
+    previewAlt: "A red race car in the configurator with paint and finish controls.",
     energy: {
       color: "#5ec8ff",
       bloom: 1.35,
@@ -46,17 +36,15 @@ export const PROJECTS = [
     },
   },
   {
-    id: "neon-atelier",
-    title: "Neon Atelier",
-    description:
-      "A boutique fashion configurator with cinematic lighting and real-time fabric simulation.",
-    stack: ["Vue", "Three.js", "Cannon", "Tailwind"],
-    year: "2024",
-    role: "Frontend + 3D",
-    liveUrl: "#",
-    githubUrl: "#",
-    preview:
-      "https://images.unsplash.com/photo-1550684848-fac1c5b4e853?auto=format&fit=crop&w=1200&q=80",
+    id: "3d-driving-game",
+    title: "3D Driving Game",
+    description: "A browser-based driving game with vehicle physics, ramps, and collectibles.",
+    stack: ["TypeScript", "React Three Fiber", "Cannon.js"],
+    year: "2026",
+    liveUrl: "https://3-d-game-black.vercel.app/",
+    githubUrl: "https://github.com/shivampandya2223-lang/3D-game",
+    preview: "/images/projects/3d-driving-game.png",
+    previewAlt: "A buggy on a desert course with cacti, cliffs, and driving controls.",
     energy: {
       color: "#ff4d9a",
       bloom: 1.5,
@@ -67,17 +55,15 @@ export const PROJECTS = [
     },
   },
   {
-    id: "orbit-ledger",
-    title: "Orbit Ledger",
-    description:
-      "Fintech storytelling site where market pulses become orbital energy around a living core.",
-    stack: ["React", "D3", "GSAP", "Zustand"],
-    year: "2023",
-    role: "Interaction Designer",
-    liveUrl: "#",
-    githubUrl: "#",
-    preview:
-      "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1200&q=80",
+    id: "chess-website",
+    title: "Chess Website",
+    description: "A chess-themed website with 3D rendering and GSAP animations.",
+    stack: ["React", "TypeScript", "React Three Fiber", "GSAP"],
+    year: "2026",
+    liveUrl: "https://chess-frontend-beige.vercel.app/",
+    githubUrl: "https://github.com/shivampandya2223-lang/chessWebsite",
+    preview: "/images/projects/chess-website.png",
+    previewAlt: "The ChessPro home screen with a 3D chessboard and options to play offline, with a friend, or against AI.",
     energy: {
       color: "#7dffb3",
       bloom: 1.05,
@@ -88,19 +74,14 @@ export const PROJECTS = [
     },
   },
   {
-    id: "void-signal",
-    title: "Void Signal",
-    description:
-      "Experimental music visualizer — frequencies sculpt light into a breathing spectral form.",
-    stack: ["Web Audio", "Three.js", "TSL", "Vite"],
-    year: "2023",
-    role: "Sole Developer",
-    liveUrl: "#",
-    githubUrl: "#",
-    preview:
-      "https://images.unsplash.com/photo-1614149162883-504ce4d13909?auto=format&fit=crop&w=1200&q=80",
+    id: "fizzi-soda",
+    title: "Fizzi Soda",
+    description: "A product site for Fizzi prebiotic soda with 3D can visuals.",
+    liveUrl: "https://frizi-soda.vercel.app/",
+    preview: "/images/projects/fizzi-soda.png",
+    previewAlt: "Black cherry and lemon lime soda cans floating against a bright yellow background.",
     energy: {
-      color: "#c48dff",
+      color: "#ffdf4d",
       bloom: 1.65,
       timeScale: -0.09,
       particleSpeed: 1.8,
