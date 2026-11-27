@@ -14,10 +14,10 @@ const App = () => {
   const setLoaderDone = useIntroAnimation((state) => state.setLoaderDone);
 
   return (
-    <>
+    <Router>
       {/* Mount the scenes only once assets are cached; they warm up under the loader. */}
       {assetsReady && (
-        <Router>
+        <div inert={showLoader}>
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/home" element={<HomePage />} />
@@ -25,7 +25,7 @@ const App = () => {
             <Route path="/info" element={<Infomation />} />
             <Route path="/contact" element={<Contact />} />
           </Routes>
-        </Router>
+        </div>
       )}
       {showLoader && (
         <Loader
@@ -35,7 +35,7 @@ const App = () => {
         />
       )}
       <CustomCursor />
-    </>
+    </Router>
   );
 };
 

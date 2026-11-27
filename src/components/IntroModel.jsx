@@ -11,7 +11,7 @@ import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import gsap from "gsap";
 import useIntroAnimation from "../utils/store.js";
-import { GATE_MODEL_URL } from "../utils/preloadAssets.js";
+import { GATE_MODEL_URL, PATH_STONE_TEXTURE_URL } from "../utils/preloadAssets.js";
 import { useNavigate } from "react-router-dom";
 import { createLotusPortalGeometry, PORTAL_DEPTH } from "./lotusPortalGeometry.js";
 import { createLotusPortalMaterial } from "./lotusPortalMaterial.js";
@@ -351,17 +351,45 @@ const IntroModel = () => {
     );
 
     // Low stone landings with short steps into the water.
+    const stoneTexture = new THREE.TextureLoader().load(PATH_STONE_TEXTURE_URL);
+    stoneTexture.colorSpace = THREE.SRGBColorSpace;
+    stoneTexture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     const stoneMaterial = new THREE.MeshStandardMaterial({
-      color: 0x74695e,
-      roughness: 0.9,
+      color: 0xb5a293,
+      map: stoneTexture,
+      bumpMap: stoneTexture,
+      bumpScale: 0.075,
+      roughness: 0.78,
     });
+    // Use the gate's environment lighting on the stone landings as well.
+    gateMaterials.add(stoneMaterial);
+    applyGateEnvironment(stoneMaterial);
+    gateResources.add(stoneTexture);
     gateResources.add(stoneMaterial);
-    const steps = [
+    const stepDimensions = [
       { width: 5.45, height: 0.32, depth: 1.85, z: 0.58 },
       { width: 3.55, height: 0.24, depth: 0.82, z: 1.86 },
       { width: 3.2, height: 0.16, depth: 0.78, z: 2.57 },
-    ].map(({ width, height, depth, z }) => {
+    ];
+    const landing = stepDimensions[0];
+    const frontStep = stepDimensions.at(-1);
+    const pathStart = landing.z - landing.depth / 2;
+    const pathLength = frontStep.z + frontStep.depth / 2 - pathStart;
+    const steps = stepDimensions.map(({ width, height, depth, z }) => {
       const geometry = new THREE.BoxGeometry(width, height, depth);
+      const { normal, position, uv } = geometry.attributes;
+      for (let i = 0; i < uv.count; i++) {
+        if (Math.abs(normal.getY(i)) === 1) {
+          // Continue the flagstones along the path, with the carved bands at the edges.
+          uv.setY(i, 1 - (z + position.getZ(i) - pathStart) / pathLength);
+        } else {
+          // Sample the uncarved stone for the vertical faces.
+          const faceWidth = normal.getX(i) === 0 ? width : depth;
+          const u = 0.5 + (uv.getX(i) - 0.5) * (0.7 * faceWidth) / landing.width;
+          const v = 0.4 + (uv.getY(i) * height) / pathLength;
+          uv.setXY(i, u, v);
+        }
+      }
       gateResources.add(geometry);
       return { geometry, y: height / 2 - 0.1, z };
     });
