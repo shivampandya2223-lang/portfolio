@@ -8,10 +8,14 @@ THREE.Cache.enabled = true;
 // Skip a stuck asset instead of trapping the visitor on the loader.
 const TIMEOUT_MS = 12000;
 
-export const GATE_MODEL_URL = "/Indian_Lotus_Portal_Gate.glb";
+export const GATE_MODEL_URL = "/gate-web.glb";
+export const CLOUD_TEXTURE_URL = "/textures/moonlit-clouds.webp";
+export const MIST_TEXTURE_URL = "/textures/water-mist.webp";
 
 const ASSETS = [
   { url: GATE_MODEL_URL, type: "file", weight: 3 },
+  { url: CLOUD_TEXTURE_URL, type: "image", weight: 0.5 },
+  { url: MIST_TEXTURE_URL, type: "image", weight: 0.5 },
   { url: "/fullstack.glb", type: "file", weight: 3 },
   { url: "/field.hdr", type: "file", weight: 4 },
   {

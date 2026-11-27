@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { useRef, useEffect } from "react";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { RGBELoader } from "three/examples/jsm/loaders/RGBELoader";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls";
 import { Water } from "three/examples/jsm/objects/Water.js";
@@ -13,19 +13,23 @@ import gsap from "gsap";
 import useIntroAnimation from "../utils/store.js";
 import { GATE_MODEL_URL } from "../utils/preloadAssets.js";
 import { useNavigate } from "react-router-dom";
-import { createLotusPortalMaterial } from "./lotusPortalMaterial.js";
 import { createLotusPortalGeometry, PORTAL_DEPTH } from "./lotusPortalGeometry.js";
+import { createLotusPortalMaterial } from "./lotusPortalMaterial.js";
+import { createMoonlitClouds } from "./moonlitClouds.js";
+import { createNightSky, HORIZON_COLOR } from "./nightSky.js";
 // import { GUI } from "lil-gui";
 
-// The GLB is Z-up. The portal is built in the rotated gate's doorway.
 const GATE_Z = 20;
-const PORTAL_CENTER_Y = 2.69;
-const PORTAL_DOT_Y = 1.48;
+const GATE_HEIGHT = 7;
+const HERO_CAMERA = { x: 0, y: 2.9, z: 41 };
+const HERO_TARGET = { x: 0, y: 2.1, z: 0 };
+// Center of the opening in the upright, ground-aligned gate.
+const PORTAL_CENTER_Y = 2.02;
 const PORTAL_GLOW = { intro: 0.1, idle: 0.24, entering: 0.38 };
 const DOORS = [
-  { x: -9.5, scale: 1 },
-  { x: 0, scale: 1.25 },
-  { x: 9.5, scale: 1 },
+  { x: -8.2, z: -0.9, scale: 1 },
+  { x: 0, z: 0, scale: 1.25 },
+  { x: 8.2, z: -0.9, scale: 1 },
 ];
 
 const IntroModel = () => {
@@ -68,6 +72,7 @@ const IntroModel = () => {
     cameraRef.current = camera;
 
     const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(HERO_TARGET.x, HERO_TARGET.y, HERO_TARGET.z);
     controls.enableDamping = true;
     controls.enabled = false;
     controlsRef.current = controls;
@@ -89,14 +94,18 @@ const IntroModel = () => {
     composer.addPass(outputPass);
 
     // 2.======================================================= ENVIRONMENT & LIGHTING=============================
-    scene.background = new THREE.Color(0x080f2a);
+    scene.background = HORIZON_COLOR;
+    const sky = createNightSky();
+    scene.add(sky);
 
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     pmremGenerator.compileEquirectangularShader();
     let hdrEnv = null;
     let active = true;
-    const gateMeshes = [];
-    let portalMaterial;
+    const portalGeometry = createLotusPortalGeometry();
+    const portalMaterial = createLotusPortalMaterial(portalGeometry);
+    const gateResources = new Set([portalGeometry, portalMaterial]);
+    const gateMaterials = new Set();
     const applyGateEnvironment = (material) => {
       material.envMap = hdrEnv;
       material.envMapIntensity = 0.55;
@@ -111,12 +120,12 @@ const IntroModel = () => {
     let starsGeo = null;
     let starsMaterial = null;
     const starsParams = {
-      count: 2200,
-      size: 1.55,
+      count: 4200,
+      size: 0.68,
       spread: 230,
-      twinkleSpeed: 1.6,
-      intensity: 0.66,
-      rotationSpeed: 0.04, // radians per second
+      twinkleSpeed: 0.75,
+      intensity: 0.56,
+      rotationSpeed: 0.008, // radians per second
       clockwise: true,
       orbit: true, // XY orbital motion
       depth: -150, // Fixed depth behind everything
@@ -127,8 +136,7 @@ const IntroModel = () => {
       visible: true,
     };
 
-    // 4. CREATE WATER FIRST (before HDR, so applyHdrToWater can reference it)
-    const waterGeometry = new THREE.PlaneGeometry(300, 400);
+    const waterGeometry = new THREE.PlaneGeometry(1600, 1600);
     const water = new Water(waterGeometry, {
       textureWidth: 512,
       textureHeight: 512,
@@ -139,16 +147,27 @@ const IntroModel = () => {
         }
       ),
       sunDirection: new THREE.Vector3(5, 10, 5).normalize(),
-      sunColor: 0x284577,
-      waterColor: 0x124784,
-      distortionScale: 3.2,
+      sunColor: 0x526775,
+      waterColor: 0x1d3544,
+      distortionScale: 2.5,
     });
-    // At shallow viewing angles, Water uses a gray base for its reflection.
-    // Use the water's blue color there too, with a light tint on the reflection itself.
-    water.material.fragmentShader = water.material.fragmentShader.replace(
-      "vec3( 0.1 ) + reflectionSample * 0.9",
-      "waterColor * 0.72 + reflectionSample * vec3( 0.68, 0.80, 0.95 )"
-    );
+    // Fade distant ripples into the same color as the sky at the horizon.
+    water.material.uniforms.horizonColor = { value: HORIZON_COLOR };
+    water.material.fragmentShader = water.material.fragmentShader
+      .replace("uniform vec3 waterColor;", "uniform vec3 waterColor; uniform vec3 horizonColor;")
+      .replace(
+        "vec3 reflectionSample = vec3( texture2D( mirrorSampler, mirrorCoord.xy / mirrorCoord.w + distortion ) );",
+        `vec2 reflectionUv = mirrorCoord.xy / mirrorCoord.w + distortion;
+        vec2 blur = vec2(0.003, 0.004);
+        vec3 reflectionSample = texture2D(mirrorSampler, reflectionUv).rgb * 0.5
+          + texture2D(mirrorSampler, reflectionUv + blur).rgb * 0.25
+          + texture2D(mirrorSampler, reflectionUv - blur).rgb * 0.25;`
+      )
+      .replace("vec3( 0.1 ) + reflectionSample * 0.9", "waterColor * 0.65 + reflectionSample * 0.67")
+      .replace(
+        "vec3 outgoingLight = albedo;",
+        "vec3 outgoingLight = mix(horizonColor, albedo, smoothstep(0.014, 0.068, eyeDirection.y));"
+      );
     water.position.z = 0;
     water.rotation.x = -Math.PI / 2;
     water.position.y = 0;
@@ -163,9 +182,7 @@ const IntroModel = () => {
         }
         hdrEnv = pmremGenerator.fromEquirectangular(texture).texture;
         texture.dispose();
-        gateMeshes.forEach(({ material }) => {
-          if (material.isMeshStandardMaterial) applyGateEnvironment(material);
-        });
+        gateMaterials.forEach(applyGateEnvironment);
       },
       undefined,
       (err) => console.error("Failed to load HDR. Check file format:", err)
@@ -248,7 +265,7 @@ const IntroModel = () => {
           varying float vAlpha;
           void main() {
             float dist = length(gl_PointCoord - vec2(0.5));
-            float mask = smoothstep(0.5, 0.0, dist);
+            float mask = 1.0 - smoothstep(0.0, 0.5, dist);
             vec3 col = uColor * uIntensity;
             gl_FragColor = vec4(col, mask * vAlpha);
             if (gl_FragColor.a < 0.01) discard;
@@ -266,115 +283,103 @@ const IntroModel = () => {
 
     // initial create
     createStars();
-    const keyLight = new THREE.DirectionalLight(0xffd3a1, 2.1);
+    const clouds = createMoonlitClouds();
+    scene.add(clouds.group);
+
+    const keyLight = new THREE.DirectionalLight(0xffd3a1, 2.55);
     keyLight.position.set(-4, 8, 6);
-    const fillLight = new THREE.DirectionalLight(0xaacbff, 0.8);
+    const fillLight = new THREE.DirectionalLight(0xbbcaff, 0.95);
     fillLight.position.set(6, 4, 2);
-    const ambientLight = new THREE.HemisphereLight(0xcad8ff, 0x412d36, 0.85);
+    const ambientLight = new THREE.HemisphereLight(0xcad8ff, 0x412d36, 0.95);
     scene.add(keyLight, fillLight, ambientLight);
 
     const gateGroup = new THREE.Group();
-    const portalLights = DOORS.map(({ x, scale }) => {
+    const portalLights = DOORS.map(({ x, z, scale }) => {
       const light = new THREE.PointLight(0x37dfff, 0, 4.2 * scale, 2);
-      light.position.set(x, 1.4 * scale, 0.9 * scale);
+      light.position.set(x, 1.4 * scale, z + 0.9 * scale);
       gateGroup.add(light);
       return light;
     });
-    new GLTFLoader().load(
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(
       GATE_MODEL_URL,
       ({ scene: model }) => {
-        model.rotation.x = -Math.PI / 2;
-        model.updateMatrixWorld(true);
-
-        // Batch the model's decorative meshes by material before placing three copies.
-        const geometriesByMaterial = new Map();
+        const resources = new Set();
+        const materials = new Set();
         model.traverse((mesh) => {
           if (!mesh.isMesh) return;
-          const { geometry, material } = mesh;
-          if (/^(magic_current|portal_star|portal_lotus)_/.test(mesh.name)) {
-            geometry.dispose();
-            return;
+          resources.add(mesh.geometry);
+          for (const material of [mesh.material].flat()) {
+            materials.add(material);
+            resources.add(material);
+            for (const value of Object.values(material)) {
+              if (value?.isTexture) resources.add(value);
+            }
           }
-          if (!geometriesByMaterial.has(material)) {
-            geometriesByMaterial.set(material, []);
-          }
-          geometriesByMaterial.get(material).push(geometry);
-          if (active) geometry.applyMatrix4(mesh.matrixWorld);
         });
 
-        for (const [material, geometries] of geometriesByMaterial) {
-          if (active && material.name !== "portal") {
-            const geometry = mergeGeometries(geometries);
-            material.flatShading = true;
-            if (material.name === "stone") material.color.set(0xa5362b);
-            if (material.name === "stoneLight") material.color.set(0xc14937);
-            if (material.name === "gold" || material.name === "goldLight") {
-              material.roughness = 0.38;
-            }
-            applyGateEnvironment(material);
-            gateMeshes.push(new THREE.Mesh(geometry, material));
-          } else {
-            material.dispose();
-          }
-          geometries.forEach((geometry) => geometry.dispose());
+        if (!active) {
+          resources.forEach((resource) => resource.dispose());
+          return;
+        }
+        resources.forEach((resource) => gateResources.add(resource));
+        for (const material of materials) {
+          if (!material.isMeshStandardMaterial) continue;
+          gateMaterials.add(material);
+          applyGateEnvironment(material);
         }
 
-        if (!active) return;
-        const { surface, frame } = createLotusPortalGeometry();
-        portalMaterial = createLotusPortalMaterial(surface);
-        const frameMaterial = new THREE.MeshStandardMaterial({
-          color: 0x986033,
-          metalness: 0.45,
-          roughness: 0.42,
-        });
-        applyGateEnvironment(frameMaterial);
-        gateMeshes.push(
-          new THREE.Mesh(frame, frameMaterial),
-          new THREE.Mesh(surface, portalMaterial)
-        );
+        // The textured front faces +X in the GLB. Turn it toward the camera.
+        model.rotation.y = -Math.PI / 2;
+        const bounds = new THREE.Box3().setFromObject(model);
+        const center = bounds.getCenter(new THREE.Vector3());
+        const scale = GATE_HEIGHT / (bounds.max.y - bounds.min.y);
+        model.scale.setScalar(scale);
+        model.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
 
         for (const door of DOORS) {
           const gate = new THREE.Group();
-          gate.position.x = door.x;
+          gate.position.set(door.x, 0, door.z);
           gate.scale.setScalar(door.scale);
-          gate.add(...gateMeshes.map((mesh) => mesh.clone()));
+          gate.add(model.clone(), new THREE.Mesh(portalGeometry, portalMaterial));
           gateGroup.add(gate);
         }
       },
       undefined,
       (error) => {
-        if (active) console.error("Failed to load the Indian Lotus Portal Gate:", error);
+        if (active) console.error("Failed to load the gate model:", error);
       }
     );
 
-    // Stone causeway leading across the water to the main gate.
+    // Low stone landings with short steps into the water.
     const stoneMaterial = new THREE.MeshStandardMaterial({
-      color: 0x8a8378,
+      color: 0x74695e,
       roughness: 0.9,
     });
-    DOORS.forEach((door, d) => {
-      const slabs = d === 1 ? 7 : 5;
-      for (let i = 0; i < slabs; i++) {
-        const slab = new THREE.Mesh(
-          new THREE.BoxGeometry((d === 1 ? 2.3 : 1.9) - i * 0.04, 0.22, 1.55),
-          stoneMaterial
-        );
-        slab.position.set(
-          door.x + Math.sin(i * 2.1 + d) * 0.06,
-          0.08,
-          1.4 + i * 1.62
-        );
-        slab.rotation.y = Math.sin(i * 1.7 + d) * 0.03;
+    gateResources.add(stoneMaterial);
+    const steps = [
+      { width: 5.45, height: 0.32, depth: 1.85, z: 0.58 },
+      { width: 3.55, height: 0.24, depth: 0.82, z: 1.86 },
+      { width: 3.2, height: 0.16, depth: 0.78, z: 2.57 },
+    ].map(({ width, height, depth, z }) => {
+      const geometry = new THREE.BoxGeometry(width, height, depth);
+      gateResources.add(geometry);
+      return { geometry, y: height / 2 - 0.1, z };
+    });
+    for (const door of DOORS) {
+      for (const step of steps) {
+        const slab = new THREE.Mesh(step.geometry, stoneMaterial);
+        slab.scale.setScalar(door.scale);
+        slab.position.set(door.x, step.y * door.scale, door.z + step.z * door.scale);
         gateGroup.add(slab);
       }
-    });
+    }
 
     gateGroup.position.set(0, 0, GATE_Z);
     scene.add(gateGroup);
     // 5b. ============================================ MOUSE PARALLAX ===================================
     // While the gates sit idle, the camera orbits a few degrees around a pivot at the gate's
     // depth. The gates (and the HTML dots over them) stay put on screen while the water,
-    // glow and stars slide behind them for depth. The orbit is applied only for the render
+    // clouds and stars slide behind them for depth. The orbit is applied only for the render
     // and undone right after, so the GSAP gate timelines keep full control of the camera.
     const PARALLAX_PIVOT = new THREE.Vector3(0, 4, GATE_Z);
     const PARALLAX_YAW = 0.11; // ~6 degrees at the screen edge
@@ -407,6 +412,7 @@ const IntroModel = () => {
       const delta = clock.getDelta();
       const elapsed = clock.getElapsedTime();
       water.material.uniforms["time"].value += delta * 0.5;
+      clouds.update(reduceMotion ? 0 : elapsed);
       if (starsMaterial) {
         starsMaterial.uniforms.uTime.value = elapsed * starsParams.twinkleSpeed;
       }
@@ -490,42 +496,36 @@ const IntroModel = () => {
         .add(PARALLAX_PIVOT);
       camera.quaternion.premultiply(parallaxQuat);
 
-      // Keep each HTML entry dot below the lotus in its doorway.
+      // Keep each HTML entry dot centered in its doorway.
       camera.updateMatrixWorld();
       DOORS.forEach((door, i) => {
         const dot = document.getElementById(`gate-dot-${i}`);
         if (!dot) return;
         doorScreen
-          .set(door.x, PORTAL_DOT_Y * door.scale, GATE_Z + PORTAL_DEPTH * door.scale)
+          .set(door.x, PORTAL_CENTER_Y * door.scale, GATE_Z + door.z + PORTAL_DEPTH * door.scale)
           .project(camera);
         const x = ((doorScreen.x + 1) / 2) * mount.clientWidth;
         const y = ((1 - doorScreen.y) / 2) * mount.clientHeight;
         dot.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
       });
 
-      if (portalMaterial) {
-        const glow = portalGlow.current.strength;
-        portalMaterial.uniforms.uTime.value = reduceMotion ? 0 : elapsed;
-        portalMaterial.uniforms.uGlow.value = glow;
-        for (const light of portalLights) light.intensity = 3 + 10 * glow;
-      }
+      const glow = portalGlow.current.strength;
+      portalMaterial.uniforms.uTime.value = reduceMotion ? 0 : elapsed;
+      portalMaterial.uniforms.uGlow.value = glow;
+      for (const light of portalLights) light.intensity = 3 + 10 * glow;
       composer.render();
       camera.position.copy(parallaxSavedPosition);
       camera.quaternion.copy(parallaxSavedQuat);
     };
     if (introPlayed) {
-      gsap.set(cameraRef.current.position, {
-        x: 0,
-        y: 2.2,
-        z: 50,
-      });
+      gsap.set(cameraRef.current.position, { ...HERO_CAMERA });
     }
     const handleResize = () => {
       camera.aspect = mount.clientWidth / mount.clientHeight;
       // Keep the two outer gates in frame on portrait screens.
       camera.fov = Math.max(
         45,
-        THREE.MathUtils.radToDeg(2 * Math.atan(0.48 / camera.aspect))
+        THREE.MathUtils.radToDeg(2 * Math.atan(0.6 / camera.aspect))
       );
       camera.updateProjectionMatrix();
       renderer.setSize(mount.clientWidth, mount.clientHeight);
@@ -541,10 +541,14 @@ const IntroModel = () => {
       window.removeEventListener("pointermove", handleParallaxMove);
       document.removeEventListener("mouseleave", resetParallax);
       cancelAnimationFrame(rafId);
-      for (const mesh of gateMeshes) {
-        mesh.geometry.dispose();
-        mesh.material.dispose();
-      }
+      gateResources.forEach((resource) => resource.dispose());
+      clouds.dispose();
+      sky.geometry.dispose();
+      sky.material.dispose();
+      waterGeometry.dispose();
+      water.material.uniforms.normalSampler.value.dispose();
+      water.material.uniforms.mirrorSampler.value.renderTarget.dispose();
+      water.material.dispose();
       pmremGenerator.dispose();
       if (hdrEnv) hdrEnv.dispose();
       if (starsPoints) {
@@ -583,11 +587,7 @@ const IntroModel = () => {
     const introTl = gsap.timeline({
       defaults: { ease: "power3.inOut" },
       onComplete: () => {
-        gsap.set(cameraRef.current.position, {
-          x: 0,
-          y: 2.2,
-          z: 50,
-        });
+        gsap.set(cameraRef.current.position, { ...HERO_CAMERA });
 
         gsap.set(portalGlow.current, {
           strength: PORTAL_GLOW.idle,
@@ -612,28 +612,25 @@ const IntroModel = () => {
     introTl.to(
       cameraRef.current.position,
       {
-        x: 0,
-        y: 2.2,
-        z: 50,
+        ...HERO_CAMERA,
         duration: 3,
       },
       "=>"
     );
     return () => introTl.kill();
   }, [introPlayed, loaderDone, setIntroAnimation, setIntroPlayed]);
-  // Camera glides up to the doorway until its glowing portal fills the screen,
-  // turning to look straight through it. Reversing the timeline flies back out.
+  // The camera closes in until the portal fills the view.
   const flyThroughDoor = (tl, door) => {
     const y = PORTAL_CENTER_Y * door.scale;
     tl.fromTo(
       cameraRef.current.position,
-      { x: 0, y: 2.2, z: 50 },
-      { x: door.x, y, z: GATE_Z + 1.35, immediateRender: false },
+      { ...HERO_CAMERA },
+      { x: door.x, y, z: GATE_Z + door.z + (PORTAL_DEPTH + 0.35) * door.scale, immediateRender: false },
       "<"
     );
     tl.fromTo(
       controlsRef.current.target,
-      { x: 0, y: 0, z: 0 },
+      { ...HERO_TARGET },
       { x: door.x, y, z: 0, immediateRender: false },
       "<"
     );

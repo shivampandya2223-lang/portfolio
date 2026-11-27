@@ -1,7 +1,7 @@
 import { DoubleSide, ShaderMaterial, Vector4 } from "three";
 
 export function createLotusPortalMaterial(geometry) {
-  // Use the fitted surface outline so the glow follows each scallop.
+  // Use the fitted surface outline so the glow follows the doorway.
   const { index, attributes: { position } } = geometry;
   const edges = new Map();
   for (let i = 0; i < index.count; i += 3) {
